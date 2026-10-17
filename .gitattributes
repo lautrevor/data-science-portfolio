@@ -1,0 +1,5 @@
+# Tell GitHub's language bar what the notebooks actually contain
+project-1-knn-student-performance/**/*.ipynb linguist-language=Python
+project-1-knn-student-performance/*.ipynb    linguist-language=Python
+project-2-vfv-signal-vs-noise/**/*.ipynb     linguist-language=Python
+project-3-bc-collision-analysis/**/*.ipynb   linguist-language=R
