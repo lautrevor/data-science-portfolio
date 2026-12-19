@@ -8,6 +8,17 @@ The analysis emphasizes proper target construction, time-aware train/test splits
 
 ---
 
+## Project Structure
+
+This project has two separate parts:
+
+* **Part A: Analysis** (Notebooks 01–04). A research study on a fixed snapshot of VFV prices (`data/vfv_clean.csv`, January 2013 to February 2026), so its results are reproducible and do not change over time.
+* **Part B: Data Pipeline** (`src/`, `tests/`, Notebook 05, `dashboard.py`). An automated pipeline that keeps VFV data up to date every trading day, checks its quality, and powers a live dashboard. It is independent of the analysis and does not change the notebooks' inputs or results.
+
+---
+
+# Part A: Analysis
+
 ## Research Questions
 
 1. Do commonly used historical return-based indicators improve out-of-sample prediction of next-day returns relative to naive baseline models? (Notebook 03)
@@ -17,36 +28,14 @@ The analysis emphasizes proper target construction, time-aware train/test splits
 
 ## Data
 
+*Part A uses the fixed snapshot in `data/vfv_clean.csv`.*
+
 * **Asset:** VFV.TO (Vanguard S&P 500 Index ETF)
 * **Source:** Yahoo Finance (via `yfinance`)
 * **Frequency:** Daily adjusted closing prices
 * **Time Range:** January 2013 – present
 
 Adjusted close prices are used to ensure that returns account for dividends and corporate actions.
-
----
-
-## Data Pipeline
-
-The original analysis read a one-off CSV snapshot. The project now includes a small, repeatable data pipeline:
-
-1. **Ingest** (`src/ingest.py`): downloads daily VFV.TO prices from Yahoo Finance into `data/raw/vfv_prices.parquet`. Loads are incremental (only new dates are fetched) and idempotent (re-running never creates duplicates).
-2. **Transform** (`src/transform.py`, SQL in `src/sql/`): loads the raw file into DuckDB and builds three layers: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
-3. **Validate**: data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, stale data) stop the pipeline on bad data.
-4. **Test** (`tests/`): pytest suite using synthetic data. It checks that SQL features match the original pandas calculations, that no feature uses future data, that duplicates and invalid prices are handled, that each quality check catches the problem it targets, and that ingestion is incremental and idempotent.
-
-5. **Automate** (`.github/workflows/project-2-pipeline.yml`): GitHub Actions runs the tests on every code change and, every weekday after the Toronto market closes, ingests new prices, rebuilds the database with quality checks and commits the updated raw data.
-6. **Dashboard** (`dashboard.py`): a Streamlit app showing the latest price, a next-week volatility forecast from the Notebook 04 model, a year-by-year out-of-sample track record, and pipeline health (latest data, quality check results).
-
-Notebook 05 walks through the same pipeline step by step with explanations.
-
-```bash
-pip install -r requirements.txt
-python src/ingest.py       # update raw data
-python src/transform.py    # build data/vfv.duckdb and run quality checks
-pytest                     # run tests
-streamlit run dashboard.py # open the dashboard
-```
 
 ---
 
@@ -100,7 +89,7 @@ The MAE of the linear regression model is slightly worse than the baseline, furt
 
 ---
 
-## Part 2: Forecasting Volatility (Notebook 04)
+## Volatility Forecasting (Notebook 04)
 
 Notebook 04 keeps the same data, the same no-look-ahead feature rules and the same chronological 80/20 split, but changes the target to **realized volatility over the next 5 trading days**. Features follow the HAR volatility model: today's absolute return and 5, 20 and 60-day rolling volatility. A 5-day gap separates train and test so no training target overlaps the test period.
 
@@ -141,3 +130,31 @@ Past prices carry almost no information about the direction of tomorrow's move, 
 * Explore return direction as a classification target
 * Extend the analysis to additional ETFs or asset classes
 
+---
+
+# Part B: Data Pipeline
+
+Part B turns the one-off data pull from Notebook 01 into a repeatable, tested and automated pipeline. It stores its own data (`data/raw/vfv_prices.parquet`) and runs to the latest trading day.
+
+### Components
+
+1. **Ingest** (`src/ingest.py`): downloads daily VFV.TO prices from Yahoo Finance into `data/raw/vfv_prices.parquet`. Loads are incremental (only new dates are fetched) and idempotent (re-running never creates duplicates).
+2. **Transform** (`src/transform.py`, SQL in `src/sql/`): loads the raw file into DuckDB and builds three layers: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
+3. **Validate**: data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, stale data) stop the pipeline on bad data.
+4. **Test** (`tests/`): pytest suite using synthetic data. It checks that SQL features match the original pandas calculations, that no feature uses future data, that duplicates and invalid prices are handled, that each quality check catches the problem it targets, and that ingestion is incremental and idempotent.
+5. **Automate** (`.github/workflows/project-2-pipeline.yml`): GitHub Actions runs the tests on every code change and, every weekday after the Toronto market closes, ingests new prices, rebuilds the database with quality checks and commits the updated raw data.
+6. **Dashboard** (`dashboard.py`): a Streamlit app showing the latest price, a next-week volatility forecast from the Notebook 04 model, a year-by-year out-of-sample track record, and pipeline health (latest data, quality check results).
+
+Notebook 05 walks through the same pipeline step by step with explanations.
+
+The dashboard refits the Notebook 04 model on the pipeline's up-to-date data, so its figures (for example, the out-of-sample R² for 2026) can differ from the fixed results reported in Part A.
+
+### Running it
+
+```bash
+pip install -r requirements.txt
+python src/ingest.py       # update raw data
+python src/transform.py    # build data/vfv.duckdb and run quality checks
+pytest                     # run tests
+streamlit run dashboard.py # open the dashboard
+```
