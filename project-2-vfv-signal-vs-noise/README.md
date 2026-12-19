@@ -35,6 +35,9 @@ The original analysis read a one-off CSV snapshot. The project now includes a sm
 3. **Validate**: data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, stale data) stop the pipeline on bad data.
 4. **Test** (`tests/`): pytest suite using synthetic data. It checks that SQL features match the original pandas calculations, that no feature uses future data, that duplicates and invalid prices are handled, that each quality check catches the problem it targets, and that ingestion is incremental and idempotent.
 
+5. **Automate** (`.github/workflows/project-2-pipeline.yml`): GitHub Actions runs the tests on every code change and, every weekday after the Toronto market closes, ingests new prices, rebuilds the database with quality checks and commits the updated raw data.
+6. **Dashboard** (`dashboard.py`): a Streamlit app showing the latest price, a next-week volatility forecast from the Notebook 04 model, a year-by-year out-of-sample track record, and pipeline health (latest data, quality check results).
+
 Notebook 05 walks through the same pipeline step by step with explanations.
 
 ```bash
@@ -42,6 +45,7 @@ pip install -r requirements.txt
 python src/ingest.py       # update raw data
 python src/transform.py    # build data/vfv.duckdb and run quality checks
 pytest                     # run tests
+streamlit run dashboard.py # open the dashboard
 ```
 
 ---

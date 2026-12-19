@@ -3,3 +3,4 @@ yfinance
 pyarrow
 duckdb
 pytest
+streamlit
