@@ -134,6 +134,8 @@ Past prices carry almost no information about the direction of tomorrow's move, 
 
 # Part B: Data Pipeline
 
+**Live dashboard: [vfv-pipeline.streamlit.app](https://vfv-pipeline.streamlit.app/)**
+
 ![VFV pipeline dashboard](images/dashboard.png)
 
 Part B turns the one-off data pull from Notebook 01 into a repeatable, tested and automated pipeline. It stores its own data (`data/raw/vfv_prices.parquet`) and runs to the latest trading day.
