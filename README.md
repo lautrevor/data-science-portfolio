@@ -23,7 +23,7 @@ Predicted student final grades using K-Nearest Neighbors regression with feature
 
 ---
 
-### **Project 2: Signal vs Noise in Technical Indicators (VFV)**
+### **Project 2: VFV Volatility Forecasting & Automated Data Pipeline**
 Evaluated whether commonly used return-based technical indicators provide meaningful out-of-sample predictive value for next-day returns of VFV (Vanguard S&P 500 Index ETF). Using time-aware train/test splits and baseline comparisons, the analysis finds no meaningful improvement over naive predictors, highlighting the difficulty of short-horizon return prediction. A follow-up shows that the same kind of price-derived features *do* forecast next-week volatility (about 14% lower RMSE than baseline, beating it in 9 of 10 walk-forward years), separating what is noise (direction) from what is signal (risk).
 
 A separate data engineering part turns the data pull into an automated pipeline: incremental ingestion from Yahoo Finance, a DuckDB warehouse with raw, clean and feature layers built in SQL, data quality checks, a pytest suite (including a test that no feature uses future data), a daily GitHub Actions run, and a Streamlit dashboard showing live volatility forecasts and pipeline health.
