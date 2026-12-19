@@ -28,6 +28,8 @@ Evaluated whether commonly used return-based technical indicators provide meanin
 
 A separate data engineering part turns the data pull into an automated pipeline: incremental ingestion from Yahoo Finance, a DuckDB warehouse with raw, clean and feature layers built in SQL, data quality checks, a pytest suite (including a test that no feature uses future data), a daily GitHub Actions run, and a Streamlit dashboard showing live volatility forecasts and pipeline health.
 
+**Live dashboard:** [vfv-pipeline.streamlit.app](https://vfv-pipeline.streamlit.app/)
+
 **Skills:** Time-series analysis, feature engineering, linear regression, volatility forecasting (HAR), walk-forward validation, baseline modeling, financial data analysis, data pipelines, SQL (DuckDB, window functions), data quality testing (pytest), CI/CD and scheduling (GitHub Actions), dashboards (Streamlit)
 
 ---
