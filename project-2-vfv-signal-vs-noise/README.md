@@ -31,13 +31,17 @@ Adjusted close prices are used to ensure that returns account for dividends and 
 The original analysis read a one-off CSV snapshot. The project now includes a small, repeatable data pipeline:
 
 1. **Ingest** (`src/ingest.py`): downloads daily VFV.TO prices from Yahoo Finance into `data/raw/vfv_prices.parquet`. Loads are incremental (only new dates are fetched) and idempotent (re-running never creates duplicates).
-2. **Transform** (Notebook 05): loads the raw file into DuckDB and builds three layers with SQL: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
-3. **Validate**: automated data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, freshness) stop the pipeline on bad data. The SQL features are verified to match the original pandas calculations exactly.
+2. **Transform** (`src/transform.py`, SQL in `src/sql/`): loads the raw file into DuckDB and builds three layers: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
+3. **Validate**: data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, stale data) stop the pipeline on bad data.
+4. **Test** (`tests/`): pytest suite using synthetic data. It checks that SQL features match the original pandas calculations, that no feature uses future data, that duplicates and invalid prices are handled, that each quality check catches the problem it targets, and that ingestion is incremental and idempotent.
+
+Notebook 05 walks through the same pipeline step by step with explanations.
 
 ```bash
 pip install -r requirements.txt
-python src/ingest.py                 # update raw data
-# then run notebooks/05_data_pipeline_duckdb.ipynb
+python src/ingest.py       # update raw data
+python src/transform.py    # build data/vfv.duckdb and run quality checks
+pytest                     # run tests
 ```
 
 ---
