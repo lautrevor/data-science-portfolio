@@ -4,7 +4,7 @@ I wanted to know who gets hurt in a police-reported collision, and how much that
 
 The data is Transport Canada's [National Collision Database (NCDB)](https://open.canada.ca/data/en/dataset/1eb9eba7-71d1-4b30-9fb1-30cbdab7e63a) for 2019 and 2020: 471,046 person-level records, loaded into SQLite from the raw government files. SQL does the aggregation. R does the analysis and the charts.
 
-Status: the road user comparison and the pedestrian breakdown are done. I'm working on a logistic regression on injury odds next, with a held-out prediction check.
+The project has three parts: a road user comparison, a pedestrian breakdown, and a logistic regression on injury odds for vehicle occupants with a held-out prediction check.
 
 ---
 
@@ -80,6 +80,9 @@ These are the choices that could change a number, and why I made them.
 - Small groups: anything with fewer than 100 people shows up in the tables but not on the charts.
 - Restraint use (regression only): `P_SAFE` 02 ("safety device used") counts as used and 01 as not used. I drop helmets (09, 11), reflective clothing (10), other devices (12) and "no device equipped" (13) instead of lumping them in with "did not use one". A helmet isn't a seatbelt, and a seat with no belt isn't a choice the person made.
 - Regression population: drivers and passengers only, so "restraint" means the same thing in every row.
+- Missing restraint: 49,425 occupants (12.9 percent) have no `P_SAFE` recorded and are left out of the regression. Only 27 percent of them were injured, against 57 percent of everyone else, so they aren't a random sample, and the model describes occupants whose restraint use was recorded.
+- Clustered intervals: people in the same collision share weather and more, so their outcomes aren't independent. The regression's confidence intervals are clustered by collision (`sandwich::vcovCL`), and the 80/20 split is by collision too.
+- Collision id: `C_CASE` repeats across the two years, so a collision is identified by year and case number together.
 - Age bands: `P_AGE` is cut at 15, 24, 34, 44, 54 and 64.
 - Unknown codes: `Q`, `QQ`, `U`, `UU` and `X` in the raw files become `NA`, never zero.
 - The two years weren't coded the same way. I found this while cleaning. Since I pool the years and compare them, leaving it alone would have given wrong numbers that still looked fine. The fix is in [`notebooks/01_load_and_clean.ipynb`](notebooks/01_load_and_clean.ipynb).
@@ -90,15 +93,50 @@ These are the choices that could change a number, and why I made them.
 - There's no exposure data. The database records collisions, not trips, so nobody counts the people who travelled that day and got home fine. That means this shows who gets hurt once a serious collision has already happened. It doesn't say what causes collisions, or whether any road user is more likely to be in one.
 - The population is already filtered. The NCDB only holds police-reported collisions with an injury or death, so minor crashes are mostly missing and every rate here assumes the crash was serious enough to report.
 - There's no speed data, so any explanation that depends on speed (like the intersection result) is a guess I can't test.
-- Weather is recorded per collision, so everyone in the same crash has the same value. Any weather effect in the model rests on far fewer independent observations than the row count suggests.
+- Weather is recorded per collision, so everyone in the same crash has the same value. The clustered intervals account for this, but the weather effects still rest on about 153,000 collisions, not 314,000 people.
 
-## Next: the regression
+## Finding 4: not wearing a seatbelt more than doubles the odds of injury
 
-I'm fitting a logistic regression on the odds of injury for vehicle occupants, holding age, restraint use, weather and year fixed.
+![Odds ratios for injury among vehicle occupants](figures/injury_odds_ratios.png)
 
-With roughly 400,000 rows, almost every p-value will come out near zero. That's because of the sample size, not because every effect is real. So I'll report odds ratios with 95 percent confidence intervals, and if an interval crosses 1.0, I'll say the effect can't be told apart from no effect.
+A logistic regression on whether a driver or passenger was injured or killed, with restraint use, age, weather and year in the same model. 314,391 occupants in 152,993 collisions.
 
-After that I'll fit the same model on 80 percent of the data, test it on the other 20 percent, and always report its accuracy next to the baseline of just guessing the most common outcome.
+| Compared with | Odds ratio | 95% CI |
+|---|---|---|
+| Not restrained vs restrained | **2.28** | 2.08 to 2.49 |
+| Age 0-15 vs 25-34 | 0.49 | 0.47 to 0.51 |
+| Age 65+ vs 25-34 | 1.06 | 1.03 to 1.09 |
+| Ages 16-24, 35-44, 45-54, 55-64 vs 25-34 | 0.98 to 1.02 | all cross 1.0 |
+| Strong wind vs clear | 1.92 | 1.64 to 2.24 |
+| Freezing rain, sleet or hail vs clear | 1.71 | 1.53 to 1.92 |
+| Poor visibility vs clear | 1.33 | 1.22 to 1.44 |
+| Overcast vs clear | 1.29 | 1.25 to 1.32 |
+| Snow vs clear | 1.28 | 1.23 to 1.33 |
+| Rain vs clear | 1.04 | 1.01 to 1.07 |
+| 2020 vs 2019 | 1.03 | 1.01 to 1.04 |
+
+An unrestrained occupant has about **2.3 times** the odds of being injured of a restrained one of the same age, in the same weather, in the same year.
+
+Age barely matters for adults. Every band from 16 to 64 has an interval that crosses 1.0, so I can't tell any of them apart from 25 to 34. Children have about half the odds of injury, and people 65 and over are only slightly higher.
+
+Bad weather pushes the odds up, from about 1.3 for overcast, snow or fog to 1.9 for strong wind. Rain is only 1.04, which I didn't expect.
+
+These are associations among people who were already in a reported injury collision, not causes. The weather result could mean bad weather makes crashes worse, or that only the worse bad-weather crashes get reported. The data can't tell those apart.
+
+Query: [`sql/03_occupants.sql`](sql/03_occupants.sql)
+
+## Finding 5: the model explains the odds but can't predict who gets hurt
+
+I fit the same model on 80 percent of collisions and tested it on the other 20 percent (62,651 occupants). The split is by collision, so people from the same crash never land on both sides.
+
+| | Accuracy |
+|---|---|
+| Model | 58.7% |
+| Always guess "injured" | 57.6% |
+
+The model beats the baseline by about one point, and its AUC is 0.55, where 0.5 is a coin flip.
+
+So these four variables say a lot about how the odds shift, and almost nothing about which person gets hurt. That makes sense. 97.6 percent of occupants were restrained, so the strongest effect only applies to a few people, and the things that probably decide injury most (speed, how the vehicles hit, vehicle size) aren't in the model or the database. I'm reporting the result as it is rather than tuning the model until it looks better.
 
 ---
 
@@ -106,11 +144,11 @@ After that I'll fit the same model on 80 percent of the data, test it on the oth
 
 ```
 data/        NCD_2019.csv, NCD_2020.csv
-sql/         collisions.db, 01_road_user.sql, 02_pedestrians.sql
+sql/         collisions.db, 01_road_user.sql, 02_pedestrians.sql, 03_occupants.sql
 notebooks/   01_load_and_clean.ipynb, 02_analysis.ipynb
-figures/     road_user_fatality.png, pedestrian_road_config.png
+figures/     road_user_fatality.png, pedestrian_road_config.png, injury_odds_ratios.png
 ```
 
 Every query lives in a `.sql` file, and the notebook runs it from that file. That way the repo always matches what actually produced the numbers.
 
-Tools: SQLite, R (DBI, RSQLite, dplyr, ggplot2, broom), Google Colab.
+Tools: SQLite, R (DBI, RSQLite, dplyr, ggplot2, broom, sandwich), Google Colab.

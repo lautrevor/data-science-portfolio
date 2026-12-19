@@ -34,12 +34,12 @@ A separate data engineering part turns the data pull into an automated pipeline:
 
 ---
 
-### **Project 3: Collision Risk Factor Analysis** (Status: In Progress)
-Analysis of police-reported traffic collision microdata from Transport Canada's National Collision Database (2019–2020, ~471K records) to identify which factors are most associated with injury severity — the kind of risk analysis conducted by insurance and road-safety analytics teams. The project combines SQL-based exploratory querying (crash timing, weather and road conditions, crash type vs. severity, year-over-year trends including the COVID-era drop) with a multivariate logistic regression that isolates the independent effects of driver age, safety device use, weather, and year on injury probability, reported as interpretable odds ratios.
+### **Project 3: Collision Risk Factor Analysis** (Status: Complete)
+Analysis of 471,046 person-level records from Transport Canada's National Collision Database (2019–2020) to find out who gets hurt in a police-reported collision. SQL queries compare fatality and injury rates across road users (motorcyclists and pedestrians die at 5 to 6 times the vehicle occupant rate) and break pedestrian deaths down by road configuration. A logistic regression on vehicle occupants then estimates the independent effects of restraint use, age, weather and year on the odds of injury, reported as odds ratios with confidence intervals clustered by collision: not wearing a seatbelt more than doubles the odds. A held-out test shows the same model barely beats guessing, and the write-up says so.
 
-Data is loaded directly from this repository via a reproducible pipeline (no manual downloads required to rerun the analysis), with a documented data dictionary and an explicit data-cleaning step resolving a formatting inconsistency between source files.
+Data is loaded directly from this repository via a reproducible pipeline, with every query kept in its own `.sql` file and an explicit data-cleaning step resolving a coding inconsistency between the two years.
 
-**Skills:** SQL (SQLite), R, dplyr, ggplot2, logistic regression (glm/broom), data cleaning, reproducible data pipelines, statistical inference
+**Skills:** SQL (SQLite), R, dplyr, ggplot2, logistic regression (glm/broom), clustered standard errors, data cleaning, reproducible data pipelines, statistical inference
 
 ---
 
