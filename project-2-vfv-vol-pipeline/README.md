@@ -2,9 +2,9 @@
 
 ## Overview
 
-This project examines whether simple, commonly used return-based technical indicators provide meaningful predictive value for next-day returns of VFV (Vanguard S&P 500 Index ETF). Rather than attempting to construct a trading strategy, the focus is on evaluating signal versus noise using a disciplined, out-of-sample modeling framework.
+This project started with a simple question: do common return-based technical indicators predict next-day returns of VFV (Vanguard S&P 500 Index ETF)? Rather than building a trading strategy, it tests signal versus noise with a disciplined, out-of-sample framework. They don't. The same kind of price-derived features do forecast next-week volatility, though, beating a baseline in 9 of 10 walk-forward years.
 
-The analysis emphasizes proper target construction, time-aware train/test splits, and honest performance evaluation to assess whether historical price-derived features contain reliable short-horizon predictive information.
+The project then turns the data pull into an automated pipeline: daily incremental ingestion, a DuckDB warehouse built in SQL, data quality checks, a pytest suite, a scheduled GitHub Actions run, and a live Streamlit dashboard.
 
 ---
 
@@ -33,7 +33,7 @@ This project has two separate parts:
 * **Asset:** VFV.TO (Vanguard S&P 500 Index ETF)
 * **Source:** Yahoo Finance (via `yfinance`)
 * **Frequency:** Daily adjusted closing prices
-* **Time Range:** January 2013 – present
+* **Time Range:** January 2013 – February 2026 (fixed snapshot)
 
 Adjusted close prices are used to ensure that returns account for dividends and corporate actions.
 
