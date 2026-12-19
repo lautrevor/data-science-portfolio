@@ -26,6 +26,22 @@ Adjusted close prices are used to ensure that returns account for dividends and 
 
 ---
 
+## Data Pipeline
+
+The original analysis read a one-off CSV snapshot. The project now includes a small, repeatable data pipeline:
+
+1. **Ingest** (`src/ingest.py`): downloads daily VFV.TO prices from Yahoo Finance into `data/raw/vfv_prices.parquet`. Loads are incremental (only new dates are fetched) and idempotent (re-running never creates duplicates).
+2. **Transform** (Notebook 05): loads the raw file into DuckDB and builds three layers with SQL: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
+3. **Validate**: automated data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, freshness) stop the pipeline on bad data. The SQL features are verified to match the original pandas calculations exactly.
+
+```bash
+pip install -r requirements.txt
+python src/ingest.py                 # update raw data
+# then run notebooks/05_data_pipeline_duckdb.ipynb
+```
+
+---
+
 ## Target Variable
 
 * **Next-day return**, defined as the percentage change in adjusted closing price from day *t* to day *t+1*
