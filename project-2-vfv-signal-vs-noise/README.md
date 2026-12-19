@@ -1,4 +1,4 @@
-# Project 2: Do Technical Indicators Add Predictive Value? (VFV)
+# Project 2: VFV Volatility Forecasting & Automated Data Pipeline
 
 ## Overview
 
