@@ -9,6 +9,7 @@ This repository contains selected projects that demonstrate my growing skills in
 - **Statistical reasoning and inference**
 - **Data visualization for insight and communication**
 - **Applying machine learning models responsibly**
+- **Building automated, tested data pipelines**
 
 Each project emphasizes clear problem formulation, transparent methods, and honest interpretation of results, with a focus on separating signal from noise.
 
@@ -34,7 +35,7 @@ A separate data engineering part turns the data pull into an automated pipeline:
 
 ---
 
-### **Project 3: Collision Risk Factor Analysis** (Status: Complete)
+### **Project 3: Collision Risk Factor Analysis**
 Analysis of 471,046 person-level records from Transport Canada's National Collision Database (2019–2020) to find out who gets hurt in a police-reported collision. SQL queries compare fatality and injury rates across road users (motorcyclists and pedestrians die at 5 to 6 times the vehicle occupant rate) and break pedestrian deaths down by road configuration. A logistic regression on vehicle occupants then estimates the independent effects of restraint use, age, weather and year on the odds of injury, reported as odds ratios with confidence intervals clustered by collision: not wearing a seatbelt more than doubles the odds. A held-out test shows the same model barely beats guessing, and the write-up says so.
 
 Data is loaded directly from this repository via a reproducible pipeline, with every query kept in its own `.sql` file and an explicit data-cleaning step resolving a coding inconsistency between the two years.
@@ -45,10 +46,8 @@ Data is loaded directly from this repository via a reproducible pipeline, with e
 
 ## **Tools & Technologies**
 
-- **Python**
-- **R**
-- **SQL (SQLite)**
-- **pandas / dplyr**
-- **scikit-learn**
-- **Statistical inference**
-- **Data visualization (Altair, matplotlib, ggplot2)**
+- **Languages:** Python, R, SQL
+- **Data:** pandas, dplyr, DuckDB, SQLite
+- **Modeling:** scikit-learn, linear and logistic regression, statistical inference
+- **Engineering:** pytest, GitHub Actions, Streamlit
+- **Visualization:** Altair, matplotlib, ggplot2
