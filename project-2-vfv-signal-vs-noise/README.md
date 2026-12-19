@@ -95,7 +95,6 @@ The volatility model also beats a persistence baseline (last 20-day volatility),
 * Simple lagged returns and rolling statistics fail to outperform a naive mean-based predictor
 * Linear regression predictions shrink toward the mean and fail to capture extreme return movements
 * Apparent patterns in historical price data do not translate into actionable short-term predictive power when evaluated rigorously out of sample
-
 * The same simple linear regression, using the same kind of inputs, **does** forecast next-week volatility, explaining about a quarter of its variation out of sample
 
 Past prices carry almost no information about the direction of tomorrow's move, but real and stable information about how large future moves will be. The difference comes from the target, not the model.
