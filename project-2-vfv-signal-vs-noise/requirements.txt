@@ -1,0 +1,6 @@
+pandas
+yfinance
+pyarrow
+duckdb
+pytest
+streamlit

@@ -8,9 +8,10 @@ The analysis emphasizes proper target construction, time-aware train/test splits
 
 ---
 
-## Research Question
+## Research Questions
 
-Do commonly used historical return-based indicators improve out-of-sample prediction of next-day returns relative to naive baseline models?
+1. Do commonly used historical return-based indicators improve out-of-sample prediction of next-day returns relative to naive baseline models? (Notebook 03)
+2. If returns are not predictable, is volatility? Can the same kind of price-derived features forecast the size of future moves? (Notebook 04)
 
 ---
 
@@ -22,6 +23,30 @@ Do commonly used historical return-based indicators improve out-of-sample predic
 * **Time Range:** January 2013 – present
 
 Adjusted close prices are used to ensure that returns account for dividends and corporate actions.
+
+---
+
+## Data Pipeline
+
+The original analysis read a one-off CSV snapshot. The project now includes a small, repeatable data pipeline:
+
+1. **Ingest** (`src/ingest.py`): downloads daily VFV.TO prices from Yahoo Finance into `data/raw/vfv_prices.parquet`. Loads are incremental (only new dates are fetched) and idempotent (re-running never creates duplicates).
+2. **Transform** (`src/transform.py`, SQL in `src/sql/`): loads the raw file into DuckDB and builds three layers: `raw_prices` (as downloaded), `clean_prices` (typed, de-duplicated, validated) and `features` (returns, targets, lags and rolling statistics via window functions).
+3. **Validate**: data quality checks (duplicate dates, invalid prices, extreme moves, missing-data gaps, stale data) stop the pipeline on bad data.
+4. **Test** (`tests/`): pytest suite using synthetic data. It checks that SQL features match the original pandas calculations, that no feature uses future data, that duplicates and invalid prices are handled, that each quality check catches the problem it targets, and that ingestion is incremental and idempotent.
+
+5. **Automate** (`.github/workflows/project-2-pipeline.yml`): GitHub Actions runs the tests on every code change and, every weekday after the Toronto market closes, ingests new prices, rebuilds the database with quality checks and commits the updated raw data.
+6. **Dashboard** (`dashboard.py`): a Streamlit app showing the latest price, a next-week volatility forecast from the Notebook 04 model, a year-by-year out-of-sample track record, and pipeline health (latest data, quality check results).
+
+Notebook 05 walks through the same pipeline step by step with explanations.
+
+```bash
+pip install -r requirements.txt
+python src/ingest.py       # update raw data
+python src/transform.py    # build data/vfv.duckdb and run quality checks
+pytest                     # run tests
+streamlit run dashboard.py # open the dashboard
+```
 
 ---
 
@@ -61,6 +86,7 @@ These features represent commonly cited price-based indicators that are frequent
 * Baseline model: predicts the mean of training-period returns
 * Linear regression used for interpretability and transparency
 * Performance evaluated using out-of-sample RMSE and MAE
+* Walk-forward (expanding window) evaluation by year as a robustness check (Notebook 04)
 
 This setup mirrors a realistic forecasting scenario and avoids data leakage.
 
@@ -74,14 +100,28 @@ The MAE of the linear regression model is slightly worse than the baseline, furt
 
 ---
 
+## Part 2: Forecasting Volatility (Notebook 04)
+
+Notebook 04 keeps the same data, the same no-look-ahead feature rules and the same chronological 80/20 split, but changes the target to **realized volatility over the next 5 trading days**. Features follow the HAR volatility model: today's absolute return and 5, 20 and 60-day rolling volatility. A 5-day gap separates train and test so no training target overlaps the test period.
+
+| Question | Model vs training-mean baseline (test set) | Walk-forward years beating baseline |
+|---|---|---|
+| Next-day return | RMSE 0.00907 vs 0.00908 (no meaningful change) | 2 of 10 (median R² ≈ -0.02) |
+| 5-day volatility | RMSE 0.00479 vs 0.00559 (**14% lower**, R² ≈ 0.27) | 9 of 10 (median R² ≈ 0.24) |
+
+The volatility model also beats a persistence baseline (last 20-day volatility), which improves on the mean by only about 1%. A walk-forward evaluation (re-fit each year on all prior data, test on the next year) confirms the result holds across market regimes rather than depending on one test period. The model tracks the level of volatility well but lags sudden shocks such as April 2025.
+
+---
+
 ## Key Findings
 
 * Daily VFV returns are highly noisy and centered near zero
 * Simple lagged returns and rolling statistics fail to outperform a naive mean-based predictor
 * Linear regression predictions shrink toward the mean and fail to capture extreme return movements
 * Apparent patterns in historical price data do not translate into actionable short-term predictive power when evaluated rigorously out of sample
+* The same simple linear regression, using the same kind of inputs, **does** forecast next-week volatility, explaining about a quarter of its variation out of sample
 
-These results support the signal-versus-noise framing of the project.
+Past prices carry almost no information about the direction of tomorrow's move, but real and stable information about how large future moves will be. The difference comes from the target, not the model.
 
 ---
 
@@ -96,8 +136,8 @@ These results support the signal-versus-noise framing of the project.
 
 ## Next Steps
 
-* Evaluate regularized linear models (Ridge, Lasso) to test coefficient stability
-* Explore alternative targets such as return direction instead of magnitude
-* Test longer prediction horizons where signal may be stronger
+* Compare the HAR-style volatility model against a GARCH benchmark
+* Add the VIX as an external volatility feature
+* Explore return direction as a classification target
 * Extend the analysis to additional ETFs or asset classes
 

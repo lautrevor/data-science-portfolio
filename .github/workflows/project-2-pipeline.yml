@@ -1,0 +1,72 @@
+name: Project 2 pipeline
+
+on:
+  # Refresh VFV data every weekday after the Toronto market closes (4 pm ET)
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+  # Run the tests whenever pipeline code changes
+  push:
+    branches: [main]
+    paths:
+      - "project-2-vfv-signal-vs-noise/src/**"
+      - "project-2-vfv-signal-vs-noise/tests/**"
+      - "project-2-vfv-signal-vs-noise/requirements.txt"
+      - ".github/workflows/project-2-pipeline.yml"
+  pull_request:
+    paths:
+      - "project-2-vfv-signal-vs-noise/src/**"
+      - "project-2-vfv-signal-vs-noise/tests/**"
+      - "project-2-vfv-signal-vs-noise/requirements.txt"
+      - ".github/workflows/project-2-pipeline.yml"
+
+defaults:
+  run:
+    working-directory: project-2-vfv-signal-vs-noise
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: project-2-vfv-signal-vs-noise/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  refresh-data:
+    # Only on the schedule or a manual run, after the tests pass
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: project-2-vfv-signal-vs-noise/requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Ingest new prices
+        run: python src/ingest.py
+
+      - name: Build database and run data quality checks
+        run: python src/transform.py
+
+      - name: Commit updated raw data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/vfv_prices.parquet
+          if git diff --cached --quiet; then
+            echo "No new data"
+          else
+            git commit -m "Update VFV prices ($(date -u +%Y-%m-%d))"
+            git push
+          fi
